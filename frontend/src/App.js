@@ -4648,8 +4648,23 @@ export default function App() {
   const [collapsed, setCollapsed] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+  const [impersonating, setImpersonating] = useState(null); // {type:'provider'|'patient', id, name, meta}
+  const [impModalOpen, setImpModalOpen] = useState(false);
+  const [impTab, setImpTab] = useState("provider"); // 'provider' | 'patient'
+  const [impSearch, setImpSearch] = useState("");
   const role = "SUPER_ADMIN";
   const groups = [...new Set(NAV.map(n=>n.group))];
+
+  const startImpersonation = (target) => {
+    setImpersonating(target);
+    setImpModalOpen(false);
+    setImpSearch("");
+  };
+  const stopImpersonation = () => setImpersonating(null);
+
+  const impList = impTab === "provider"
+    ? MOCK.providers.filter(p => !impSearch || p.name.includes(impSearch) || p.area.includes(impSearch))
+    : MOCK.patients.filter(p => !impSearch || p.name.includes(impSearch) || p.phone.includes(impSearch) || p.city.includes(impSearch));
 
   useEffect(()=>{
     const h = e => { if((e.ctrlKey||e.metaKey)&&e.key==="k"){ e.preventDefault(); setSearchOpen(true); } };
@@ -4725,6 +4740,9 @@ export default function App() {
           <button onClick={()=>setPage("kill-switches")} style={{ background:`${T.orange}1a`, border:`1px solid ${T.orange}44`, color:T.orange, borderRadius:8, padding:"5px 14px", cursor:"pointer", fontSize:12, fontWeight:700, fontFamily:"'Cairo',sans-serif" }}>
             🔌 Kill Switches
           </button>
+          <button onClick={()=>setImpModalOpen(true)} title="وضع المحاكاة — شاهد ما يراه أي مستخدم" style={{ background:`${T.purple}1a`, border:`1px solid ${T.purple}44`, color:T.purple, borderRadius:8, padding:"5px 14px", cursor:"pointer", fontSize:12, fontWeight:700, fontFamily:"'Cairo',sans-serif" }}>
+            👁️ محاكاة مستخدم
+          </button>
           <div style={{ position:"relative", cursor:"pointer", flexShrink:0 }} onClick={()=>setPage("notifications-mgr")}>
             <span style={{ fontSize:22 }}>🔔</span>
             <div style={{ position:"absolute", top:-2, right:-2, width:9, height:9, borderRadius:"50%", background:T.red, boxShadow:`0 0 8px ${T.red}` }} />
@@ -4736,6 +4754,27 @@ export default function App() {
 
         {/* PAGE CONTENT */}
         <div style={{ flex:1, overflowY:"auto", padding:26 }}>
+          {impersonating && (
+            <div style={{ background:`linear-gradient(90deg, ${T.gold}22, ${T.purple}22)`, border:`1px solid ${T.gold}66`, borderRadius:12, padding:"12px 20px", marginBottom:18, display:"flex", justifyContent:"space-between", alignItems:"center", flexWrap:"wrap", gap:12, animation:"pulse 2s infinite" }}>
+              <div style={{ display:"flex", alignItems:"center", gap:12 }}>
+                <span style={{ fontSize:22 }}>👁️</span>
+                <div>
+                  <div style={{ color:T.gold, fontSize:13, fontWeight:900 }}>
+                    وضع المحاكاة نشط — أنت تشاهد كـ {impersonating.type==="provider"?"مزود":"مريض"}: <span style={{ color:T.text }}>{impersonating.name}</span>
+                  </div>
+                  <div style={{ color:T.textMuted, fontSize:11, marginTop:2 }}>
+                    {impersonating.type==="provider"
+                      ? `${impersonating.meta?.type||""} · ${impersonating.meta?.area||""} · جميع الإجراءات للقراءة فقط`
+                      : `${impersonating.meta?.phone||""} · ${impersonating.meta?.city||""} · جميع الإجراءات للقراءة فقط`}
+                  </div>
+                </div>
+              </div>
+              <div style={{ display:"flex", gap:8 }}>
+                <Btn variant="ghost" small onClick={()=>setImpModalOpen(true)}>تبديل</Btn>
+                <Btn variant="danger" small onClick={stopImpersonation} icon="✕">إنهاء المحاكاة</Btn>
+              </div>
+            </div>
+          )}
           {renderPage(page, setPage)}
         </div>
       </div>
@@ -4796,6 +4835,46 @@ export default function App() {
           </div>
         </div>
       )}
+
+      {/* IMPERSONATION MODAL */}
+      <Modal open={impModalOpen} onClose={()=>{setImpModalOpen(false); setImpSearch("");}} title="👁️ وضع المحاكاة — اختر مستخدماً" width={680}>
+        <div style={{ background:`${T.gold}11`, border:`1px solid ${T.gold}33`, borderRadius:10, padding:"12px 16px", marginBottom:18, fontSize:12, color:T.gold, lineHeight:1.7 }}>
+          ⚠️ <b>للقراءة فقط</b>: ستشاهد الواجهة من منظور المستخدم المختار. كل الإجراءات (موافقة، حذف، إصدار...) ستكون معطّلة. يُسجَّل دخولك في Audit Log.
+        </div>
+        <div style={{ display:"flex", gap:8, marginBottom:14 }}>
+          <Btn variant={impTab==="provider"?"purple":"ghost"} onClick={()=>setImpTab("provider")} icon="🏥">مزودي الخدمة ({MOCK.providers.length})</Btn>
+          <Btn variant={impTab==="patient"?"purple":"ghost"} onClick={()=>setImpTab("patient")} icon="👤">المرضى ({MOCK.patients.length})</Btn>
+        </div>
+        <Input placeholder={impTab==="provider"?"ابحث باسم المزود أو المنطقة...":"ابحث باسم المريض، الجوال، أو المدينة..."} value={impSearch} onChange={setImpSearch} full />
+        <div style={{ marginTop:14, maxHeight:360, overflowY:"auto" }}>
+          {impList.length===0 && (
+            <div style={{ color:T.textMuted, textAlign:"center", padding:30, fontSize:13 }}>لا توجد نتائج</div>
+          )}
+          {impList.map(item=>{
+            const target = impTab==="provider"
+              ? { type:"provider", id:item.id, name:item.name, meta:{type:item.type, area:item.area, status:item.status} }
+              : { type:"patient",  id:item.id, name:item.name, meta:{phone:item.phone, city:item.city, status:item.status} };
+            return (
+              <div key={item.id} onClick={()=>startImpersonation(target)}
+                style={{ padding:"12px 14px", borderRadius:10, cursor:"pointer", marginBottom:6, background:T.surface2, display:"flex", gap:12, alignItems:"center", border:`1px solid ${T.border}`, transition:"all .15s" }}
+                onMouseEnter={e=>{ e.currentTarget.style.borderColor = T.purple+"66"; e.currentTarget.style.background = T.purple+"0d"; }}
+                onMouseLeave={e=>{ e.currentTarget.style.borderColor = T.border; e.currentTarget.style.background = T.surface2; }}>
+                <span style={{ fontSize:22 }}>{impTab==="provider"?"🏥":"👤"}</span>
+                <div style={{ flex:1 }}>
+                  <div style={{ color:T.text, fontSize:13, fontWeight:700 }}>{item.name}</div>
+                  <div style={{ color:T.textMuted, fontSize:11, marginTop:2 }}>
+                    {impTab==="provider"
+                      ? `${item.type} · ${item.area} · ${item.orders} طلب`
+                      : `${item.phone} · ${item.city} · ${item.orders} طلب · محفظة ${item.wallet} ر`}
+                  </div>
+                </div>
+                <StatusBadge status={item.status} />
+                <span style={{ color:T.purple, fontSize:18 }}>←</span>
+              </div>
+            );
+          })}
+        </div>
+      </Modal>
     </div>
   );
 }
