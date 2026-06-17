@@ -1090,6 +1090,283 @@ Authorization: Bearer <jwt_token>
 
 ---
 
+## ✨ 36b. LOYALTY POINTS (نظام النبضات/الولاء)
+
+### `GET /loyalty/config`
+**استخدام**: `LoyaltyPointsPage` (Admin)
+**Response**:
+```json
+{
+  "data": {
+    "enabled": true,
+    "currency_name_ar": "نبضة",
+    "currency_name_en": "Pulse",
+    "earn_rules": [
+      { "id":"ER001","service":"Doctor","points_per_sar":2,"active":true,"note":"كشف عيادي" },
+      { "id":"ER002","service":"Pharmacy","points_per_sar":1,"active":true,"note":"الأدوية" },
+      { "id":"ER003","service":"Lab","points_per_sar":3,"active":true,"note":"التحاليل" },
+      { "id":"ER004","service":"Nursing","points_per_sar":2.5,"active":true,"note":"التمريض المنزلي" },
+      { "id":"ER005","service":"Imaging","points_per_sar":2,"active":false,"note":"الأشعة (موقوف)" },
+      { "id":"ER006","service":"Emergency","points_per_sar":0,"active":false,"note":"بدون نقاط" }
+    ],
+    "redemption_rate_sar_per_point": 0.0075,
+    "min_points_to_redeem": 100,
+    "max_redemption_percent_per_order": 50,
+    "points_expiry_months": 12,
+    "first_order_bonus_points": 500,
+    "referral_bonus_points": 1000,
+    "review_bonus_points": 50,
+    "birthday_bonus_points": 200,
+    "issued_total": 2840000,
+    "redeemed_total": 1120400,
+    "active_users": 8420,
+    "avg_balance": 215
+  }
+}
+```
+
+### `PUT /loyalty/config`
+**Request**: نفس شكل `data` أعلاه (partial update مسموح)
+**ملاحظة**: أي تغيير في `redemption_rate_sar_per_point` لا يؤثر بأثر رجعي على النقاط القديمة.
+
+### `PUT /loyalty/earn-rules/:rule_id`
+**Request**: `{ "points_per_sar": 2.5, "note": "..." }`
+
+### `POST /loyalty/earn-rules/:rule_id/toggle`
+**Response**: `{ "success": true, "active": false }`
+
+### `GET /loyalty/transactions?user_id=U001&type=earn&from=2025-05-01&page=1&limit=20`
+**Response**:
+```json
+{
+  "data": [{
+    "id": "PT001",
+    "user_id": "U001",
+    "user_name": "أحمد الزهراني",
+    "type": "earn",
+    "points": 240,
+    "balance_after": 540,
+    "reason": "طلب ORD-8821 (CBC + Lipid)",
+    "source": "order",
+    "order_id": "ORD-8821",
+    "admin": null,
+    "created_at": "2025-05-28T10:24:00Z"
+  }],
+  "meta": { "page":1, "limit":20, "total":42, "pages":3 }
+}
+```
+- `type` ∈ `earn | redeem | expire | manual_credit | manual_debit`
+- `source` ∈ `order | redeem | bonus | review | referral | birthday | system | admin`
+
+### `GET /loyalty/users/:user_id/balance`
+**Response**:
+```json
+{
+  "data": {
+    "user_id": "U001",
+    "current_balance": 540,
+    "lifetime_earned": 2840,
+    "lifetime_redeemed": 1300,
+    "lifetime_expired": 1000,
+    "next_expiry": { "points":120, "expires_at":"2025-08-15T00:00:00Z" }
+  }
+}
+```
+
+### `POST /loyalty/manual-adjust`
+**استخدام**: زر "إضافة/خصم يدوي" في LoyaltyPointsPage
+**Request**:
+```json
+{ "user_id": "U001", "points": 300, "reason": "تعويض عن مشكلة في الخدمة" }
+```
+- `points` موجب = إضافة، سالب = خصم
+- **يجب** أن يولّد audit log entry تلقائياً باسم الـ admin
+- يرفض إذا الخصم > الرصيد الحالي (`400 INSUFFICIENT_POINTS`)
+
+### `POST /loyalty/redeem`
+**استخدام**: من تطبيق المريض عند الدفع
+**Request**:
+```json
+{ "user_id": "U001", "points": 200, "order_id": "ORD-8821" }
+```
+**Response**:
+```json
+{
+  "success": true,
+  "data": {
+    "points_redeemed": 200,
+    "sar_discount": 1.50,
+    "new_balance": 340,
+    "order_id": "ORD-8821"
+  }
+}
+```
+**Errors**:
+- `MIN_POINTS_NOT_MET` (أقل من `min_points_to_redeem`)
+- `EXCEEDS_MAX_REDEMPTION` (يتجاوز `max_redemption_percent_per_order`)
+- `INSUFFICIENT_POINTS`
+- `LOYALTY_DISABLED` (النظام موقوف)
+
+### Earning Logic (للـ Backend)
+عند اكتمال طلب (`order.status = "completed"`):
+1. تحقق من `loyalty_config.enabled = true`
+2. اقرأ `earn_rules[service_type]` حيث `service_type = order.type`
+3. لو الـ rule `active`: احسب `points_earned = order.amount * rule.points_per_sar` (مع `Math.floor`)
+4. أنشئ `points_transaction` بـ `type:"earn", source:"order"`
+5. حدّث balance المستخدم
+6. عند `first_order` للمستخدم: أضف `first_order_bonus_points` كمعاملة منفصلة `source:"bonus"`
+
+### Expiry Job (مهم)
+شغّل cron يومي:
+- اعثر على نقاط مضى عليها أكثر من `points_expiry_months`
+- أنشئ معاملة `type:"expire"`، حدّث الرصيد
+- أرسل إشعار للعميل قبل 7 أيام من الانتهاء
+
+---
+
+## 🚚 36c. DELIVERY RULES (التوصيل المجاني)
+
+### `GET /delivery/rules`
+**Response**:
+```json
+{
+  "data": {
+    "free_delivery_enabled": true,
+    "global_min_order_sar": 150,
+    "base_delivery_fee_sar": 25,
+    "rush_delivery_fee_sar": 50,
+    "rules": [{
+      "id": "DR001",
+      "name": "أول طلب مجاناً",
+      "target_type": "first_order",
+      "active": true,
+      "min_order_sar": 0,
+      "service_types": ["all"],
+      "cities": ["all"],
+      "valid_from": null,
+      "valid_to": null,
+      "note": "كل عميل جديد يحصل على توصيل مجاني لأول طلب"
+    }]
+  }
+}
+```
+- `target_type` ∈ `first_order | order_amount | city_service | vip_users | seasonal`
+
+### `POST /delivery/toggle`
+**Request**: `{ "enabled": false }`
+
+### `PUT /delivery/base-fees`
+**Request**: `{ "base_delivery_fee_sar":25, "rush_delivery_fee_sar":50, "global_min_order_sar":150 }`
+
+### `POST /delivery/rules`
+**Request**: rule object بدون `id`
+
+### `PUT /delivery/rules/:id` / `POST /delivery/rules/:id/toggle` / `DELETE /delivery/rules/:id`
+
+### `GET /delivery/check?user_id=U001&order_amount=250&service_type=Lab&city=الرياض`
+**استخدام**: من تطبيق المريض عند checkout
+**Response**:
+```json
+{
+  "data": {
+    "free_delivery": true,
+    "matched_rule": { "id":"DR003", "name":"توصيل مجاني لتحاليل الرياض" },
+    "delivery_fee_sar": 0,
+    "original_fee_sar": 25
+  }
+}
+```
+**Logic للـ Backend** (طبّق القواعد بالترتيب، استخدم أول match):
+1. لو `free_delivery_enabled = false` → return `free_delivery: false`
+2. لو `vip_users` active والمستخدم VIP → free
+3. لو `first_order` active والمستخدم لا توجد له طلبات سابقة → free
+4. لو `seasonal` active وفي النطاق الزمني → check rule
+5. لو `city_service` matches → check rule
+6. لو `order_amount` matches → check rule
+7. أي rule يتطلب `order_amount >= rule.min_order_sar` و `service_type ∈ rule.service_types` و `city ∈ rule.cities`
+
+---
+
+## 🎁 36d. PROMOTIONS (العروض والخصومات العامة)
+
+### `GET /promotions?active=true&scope=service&service=Lab`
+**Response**:
+```json
+{
+  "data": [{
+    "id": "PR001",
+    "name": "خصم 15% على تحاليل الصيف",
+    "type": "percent",
+    "value": 15,
+    "scope_type": "service",
+    "scope": ["Lab"],
+    "min_order_sar": 200,
+    "max_discount_sar": 75,
+    "applies_to_users": "all",
+    "valid_from": "2025-06-01",
+    "valid_to": "2025-08-31",
+    "active": true,
+    "banner_id": "BN001",
+    "uses": 1240,
+    "savings_total_sar": 18600,
+    "stackable_with_coupons": false,
+    "auto_apply": true
+  }]
+}
+```
+**Fields**:
+- `type` ∈ `percent | fixed`
+- `scope_type` ∈ `all | service | category | city`
+- `applies_to_users` ∈ `all | first_order | vip | female | male`
+- `auto_apply`: لو `true`، يُطبَّق تلقائياً عند checkout بدون كود
+- `stackable_with_coupons`: لو `true`، يمكن دمجه مع coupon code
+
+### `POST /promotions` (Create) / `PUT /promotions/:id` (Update)
+**Request**: نفس شكل الـ object بدون `id, uses, savings_total_sar`
+
+### `POST /promotions/:id/toggle` / `DELETE /promotions/:id`
+
+### `GET /promotions/applicable?user_id=U001&order_amount=250&services=Lab,Pharmacy&city=الرياض&gender=M&is_first_order=false`
+**استخدام**: من تطبيق المريض عند checkout — يرجع كل العروض المنطبقة
+**Response**:
+```json
+{
+  "data": {
+    "auto_applied": [
+      { "promotion_id":"PR001", "name":"خصم 15% على تحاليل", "discount_sar":37.5, "applied_to":"Lab subtotal" }
+    ],
+    "manual_eligible": [],
+    "total_discount_sar": 37.5
+  }
+}
+```
+**Logic للـ Backend** (Promotion Engine):
+1. اعرض كل `active` promotions ضمن `valid_from/to`
+2. صفّ بـ `applies_to_users` (مطابقة الجنس/أول طلب/VIP)
+3. صفّ بـ `scope_type/scope` (الخدمة/الفئة/المدينة)
+4. تحقق `order_amount >= min_order_sar`
+5. احسب الخصم:
+   - `percent`: `Math.min(amount * value/100, max_discount_sar)`
+   - `fixed`: `Math.min(value, max_discount_sar)`
+6. لو `auto_apply` → ضمها في `auto_applied`
+7. عند تطبيق العرض على طلب فعلي: زد `uses++` و `savings_total_sar += discount`
+
+### Stacking Priority (مهم)
+ترتيب تطبيق الخصومات على فاتورة:
+1. **Promotion auto-applied** (الأعلى أولوية)
+2. **Coupon code** (لو `promotion.stackable_with_coupons = true`)
+3. **Loyalty points redemption** (آخر شيء — على المبلغ بعد الخصومات)
+4. **Free delivery rules**
+
+مثال:
+- الطلب: 250 ر
+- Promotion: 15% lab = -37.5 ر → 212.5 ر
+- Coupon SUMMER25: 25 ر = -25 ر → 187.5 ر
+- Loyalty: 200 نبضة × 0.0075 = -1.5 ر → 186 ر
+- Free delivery (DR003 match): -25 ر → **النهائي = 186 ر**
+
+---
+
 ## 📄 37. CONTRACTS
 
 ### `GET /contracts?provider_id=P001`

@@ -76,6 +76,9 @@ const NAV = [
   { id:"commissions",        icon:"📊", label:"Commissions",              group:"FINANCIAL" },
   { id:"refunds",            icon:"↩️", label:"Refunds",                 group:"FINANCIAL" },
   { id:"coupons",            icon:"🎟️", label:"Coupons & Offers",        group:"FINANCIAL" },
+  { id:"loyalty-points",     icon:"✨", label:"Loyalty Points (نبضات)",   group:"FINANCIAL" },
+  { id:"delivery-rules",     icon:"🚚", label:"Free Delivery Rules",      group:"FINANCIAL" },
+  { id:"promotions",         icon:"🎁", label:"Promotions & Discounts",   group:"FINANCIAL" },
   { id:"notifications-mgr",  icon:"📱", label:"Notifications Manager",    group:"CONTENT" },
   { id:"auto-notifications",  icon:"🤖", label:"Auto-Notifications",       group:"CONTENT" },
   { id:"cms",                icon:"✏️", label:"CMS & Content",            group:"CONTENT" },
@@ -230,6 +233,60 @@ const MOCK = {
     { id:"N001", title:"عرض خاص — تحاليل صيف 2025",  target:"all_patients",    channel:"push",     sent:28400, opened:18200, ctr:"64%", sent_at:"2025-05-25T10:00:00", status:"delivered" },
     { id:"N002", title:"تذكير: موعدك غداً",           target:"specific_users",  channel:"push+sms", sent:142,   opened:138,   ctr:"97%", sent_at:"2025-05-27T18:00:00", status:"delivered" },
     { id:"N003", title:"طلبك في الطريق 🚗",           target:"order_based",     channel:"push",     sent:89,    opened:89,    ctr:"100%",sent_at:"2025-05-28T10:15:00", status:"delivered" },
+  ],
+  loyalty_config:{
+    enabled: true,
+    currency_name_ar: "نبضة",
+    currency_name_en: "Pulse",
+    earn_rules: [
+      { id:"ER001", service:"Doctor",   points_per_sar: 2,   active:true,  note:"كشف عيادي" },
+      { id:"ER002", service:"Pharmacy", points_per_sar: 1,   active:true,  note:"الأدوية" },
+      { id:"ER003", service:"Lab",      points_per_sar: 3,   active:true,  note:"التحاليل" },
+      { id:"ER004", service:"Nursing",  points_per_sar: 2.5, active:true,  note:"التمريض المنزلي" },
+      { id:"ER005", service:"Imaging",  points_per_sar: 2,   active:false, note:"الأشعة (موقوف مؤقتاً)" },
+      { id:"ER006", service:"Emergency",points_per_sar: 0,   active:false, note:"الطوارئ — بدون نقاط" },
+    ],
+    redemption_rate_sar_per_point: 0.0075,
+    min_points_to_redeem: 100,
+    max_redemption_percent_per_order: 50,
+    points_expiry_months: 12,
+    first_order_bonus_points: 500,
+    referral_bonus_points: 1000,
+    review_bonus_points: 50,
+    birthday_bonus_points: 200,
+    issued_total: 2_840_000,
+    redeemed_total: 1_120_400,
+    active_users: 8420,
+    avg_balance: 215,
+  },
+  points_transactions:[
+    { id:"PT001", user_id:"U001", user_name:"أحمد الزهراني", type:"earn",   points:240, balance_after:540, reason:"طلب ORD-8821 (CBC + Lipid)",       source:"order",    created_at:"2025-05-28T10:24:00" },
+    { id:"PT002", user_id:"U002", user_name:"فاطمة الأحمدي", type:"redeem", points:-180,balance_after:120, reason:"خصم 1.35 ر على طلب ORD-8819",       source:"redeem",   created_at:"2025-05-28T09:10:00" },
+    { id:"PT003", user_id:"U003", user_name:"خالد العتيبي",  type:"earn",   points:500, balance_after:500, reason:"مكافأة أول طلب",                    source:"bonus",    created_at:"2025-05-28T08:00:00" },
+    { id:"PT004", user_id:"U001", user_name:"أحمد الزهراني", type:"earn",   points:50,  balance_after:300, reason:"تقييم 5 نجوم",                       source:"review",   created_at:"2025-05-27T19:00:00" },
+    { id:"PT005", user_id:"U004", user_name:"سارة المطيري",  type:"earn",   points:1000,balance_after:1240,reason:"دعوة صديق (U010)",                  source:"referral", created_at:"2025-05-27T17:30:00" },
+    { id:"PT006", user_id:"U002", user_name:"فاطمة الأحمدي", type:"expire", points:-100,balance_after:20,  reason:"انتهت صلاحية نقاط 2024-05",          source:"system",   created_at:"2025-05-27T00:00:00" },
+    { id:"PT007", user_id:"U005", user_name:"محمد الغامدي",  type:"manual_credit",points:300, balance_after:580, reason:"تعويض من Admin بعد شكوى #CP001", source:"admin", admin:"سارة الدوسري", created_at:"2025-05-26T14:00:00" },
+  ],
+  delivery_rules:{
+    free_delivery_enabled: true,
+    global_min_order_sar: 150,
+    rules: [
+      { id:"DR001", name:"أول طلب مجاناً",                target_type:"first_order",   active:true,  min_order_sar:0,   service_types:["all"],         cities:["all"],            note:"كل عميل جديد يحصل على توصيل مجاني لأول طلب" },
+      { id:"DR002", name:"توصيل مجاني فوق 200 ريال",     target_type:"order_amount",  active:true,  min_order_sar:200, service_types:["Pharmacy","Lab"],cities:["all"],          note:"" },
+      { id:"DR003", name:"توصيل مجاني لتحاليل الرياض",   target_type:"city_service",  active:true,  min_order_sar:100, service_types:["Lab"],         cities:["الرياض"],         note:"تجربة عرض إقليمي" },
+      { id:"DR004", name:"عملاء VIP — توصيل دائم مجاني", target_type:"vip_users",     active:true,  min_order_sar:0,   service_types:["all"],         cities:["all"],            note:"للعملاء الذين تجاوزوا 5000 ريال إنفاق" },
+      { id:"DR005", name:"تمريض منزلي — رمضان 2025",     target_type:"seasonal",      active:false, min_order_sar:300, service_types:["Nursing"],     cities:["all"],            valid_from:"2025-03-01", valid_to:"2025-03-31", note:"" },
+    ],
+    base_delivery_fee_sar: 25,
+    rush_delivery_fee_sar: 50,
+  },
+  promotions:[
+    { id:"PR001", name:"خصم 15% على تحاليل الصيف",        type:"percent", value:15, scope_type:"service", scope:["Lab"],           min_order_sar:200, max_discount_sar:75,  applies_to_users:"all",        valid_from:"2025-06-01", valid_to:"2025-08-31", active:true,  banner_id:"BN001", uses:1240, savings_total_sar:18600, stackable_with_coupons:false, auto_apply:true },
+    { id:"PR002", name:"رمضان كريم — تمريض",              type:"percent", value:20, scope_type:"service", scope:["Nursing"],       min_order_sar:150, max_discount_sar:100, applies_to_users:"all",        valid_from:"2025-03-01", valid_to:"2025-03-31", active:false, banner_id:null,    uses:840,  savings_total_sar:21000, stackable_with_coupons:true,  auto_apply:true },
+    { id:"PR003", name:"خصم 10 ريال للعملاء الجدد",       type:"fixed",   value:10, scope_type:"all",     scope:["all"],            min_order_sar:50,  max_discount_sar:10,  applies_to_users:"first_order", valid_from:"2025-01-01", valid_to:"2025-12-31", active:true,  banner_id:null,    uses:3420, savings_total_sar:34200, stackable_with_coupons:false, auto_apply:true },
+    { id:"PR004", name:"عرض الجمعة البيضاء",              type:"percent", value:30, scope_type:"all",     scope:["all"],            min_order_sar:300, max_discount_sar:150, applies_to_users:"all",        valid_from:"2025-11-28", valid_to:"2025-11-30", active:false, banner_id:null,    uses:0,    savings_total_sar:0,     stackable_with_coupons:false, auto_apply:true },
+    { id:"PR005", name:"يوم المرأة العالمي — خصومات أمومة",type:"percent",value:25, scope_type:"category",scope:["Maternity","OBGYN"], min_order_sar:200, max_discount_sar:100,applies_to_users:"female",    valid_from:"2025-03-08", valid_to:"2025-03-08", active:false, banner_id:null,    uses:120,  savings_total_sar:2400,  stackable_with_coupons:true,  auto_apply:true },
   ],
 };
 
@@ -4555,6 +4612,431 @@ const BroadcastConfig = () => {
 // "alert-rules":       <AlertRulesEngine />,
 // "map-heatmap":       <MapHeatmap />,
 // "broadcast-config":  <BroadcastConfig />,
+// ============================================================
+// LOYALTY & DISCOUNTS — Admin Control (3 شاشات)
+// ============================================================
+
+// ── 1. LOYALTY POINTS ─────────────────────────────────────────
+const LoyaltyPointsPage = () => {
+  const [cfg, setCfg] = useState(MOCK.loyalty_config);
+  const [editRuleId, setEditRuleId] = useState(null);
+  const [editValue, setEditValue] = useState("");
+  const [manualOpen, setManualOpen] = useState(false);
+  const [manualForm, setManualForm] = useState({ user_id:"", points:"", reason:"" });
+  const [filter, setFilter] = useState("all"); // all|earn|redeem|expire|manual
+
+  const setRule = (id, patch) => setCfg(c => ({ ...c, earn_rules: c.earn_rules.map(r => r.id===id ? { ...r, ...patch } : r) }));
+  const filteredTx = MOCK.points_transactions.filter(t => filter==="all" || (filter==="manual" ? t.source==="admin" : t.type===filter));
+
+  return (
+    <div>
+      <SectionHeader icon="✨" title="نظام النبضات (الولاء)" subtitle="تحكم كامل في كسب واستبدال النقاط — كل تغيير يُسجَّل في Audit Log" />
+
+      {/* Master toggle */}
+      <Card style={{ marginBottom:18, borderColor: cfg.enabled ? T.green+"66" : T.red+"66" }}>
+        <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", flexWrap:"wrap", gap:14 }}>
+          <div>
+            <div style={{ fontSize:14, fontWeight:900, color: cfg.enabled ? T.green : T.red, marginBottom:4 }}>
+              {cfg.enabled ? "✅ النظام نشط" : "⛔ النظام موقوف"}
+            </div>
+            <div style={{ fontSize:12, color:T.textMuted }}>
+              عند الإيقاف: لن يكسب العملاء نقاطاً ولن يستطيعوا استبدال نقاطهم — الرصيد محفوظ.
+            </div>
+          </div>
+          <Toggle value={cfg.enabled} onChange={v=>setCfg(c=>({...c, enabled:v}))} label={cfg.enabled?"إيقاف النظام":"تفعيل النظام"} />
+        </div>
+      </Card>
+
+      {/* KPIs */}
+      <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fit, minmax(200px, 1fr))", gap:14, marginBottom:18 }}>
+        <StatCard icon="💎" label="نقاط مُصدرة كلياً" value={cfg.issued_total.toLocaleString("ar-SA")} color={T.accent} />
+        <StatCard icon="🔄" label="نقاط مُستبدلة"     value={cfg.redeemed_total.toLocaleString("ar-SA")} color={T.green} />
+        <StatCard icon="👥" label="عملاء نشطون"       value={cfg.active_users.toLocaleString("ar-SA")} color={T.purple} />
+        <StatCard icon="📊" label="متوسط الرصيد"      value={`${cfg.avg_balance} نبضة`} color={T.gold} />
+      </div>
+
+      {/* Earn rules */}
+      <Card style={{ marginBottom:18 }}>
+        <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:14 }}>
+          <div>
+            <div style={{ fontSize:14, fontWeight:800, color:T.text }}>قواعد الكسب — كم نقطة لكل ريال؟</div>
+            <div style={{ fontSize:11, color:T.textMuted, marginTop:3 }}>مثال: 2 نقطة/ريال على الكشف العيادي = طلب بـ 250 ر يكسب 500 نبضة</div>
+          </div>
+        </div>
+        <Table headers={["الخدمة","نقاط/ريال","النشاط","ملاحظات","إجراء"]}>
+          {cfg.earn_rules.map(r => (
+            <tr key={r.id}>
+              <td style={{ padding:14, fontSize:12, color:T.text, fontWeight:700 }}>{r.service}</td>
+              <td style={{ padding:14 }}>
+                {editRuleId===r.id ? (
+                  <div style={{ display:"flex", gap:6, alignItems:"center" }}>
+                    <input type="number" step="0.1" value={editValue} onChange={e=>setEditValue(e.target.value)} style={{ width:80, background:T.surface2, border:`1px solid ${T.accent}`, color:T.text, borderRadius:6, padding:"4px 8px", fontFamily:"'Cairo',sans-serif", fontSize:12 }} />
+                    <Btn variant="success" small onClick={()=>{ setRule(r.id, { points_per_sar: parseFloat(editValue) || 0 }); setEditRuleId(null); }} icon="✓" />
+                    <Btn variant="ghost" small onClick={()=>setEditRuleId(null)} icon="✕" />
+                  </div>
+                ) : (
+                  <span style={{ color:T.accent, fontWeight:900, fontFamily:"monospace", fontSize:14, cursor:"pointer" }} onClick={()=>{ setEditRuleId(r.id); setEditValue(String(r.points_per_sar)); }}>
+                    {r.points_per_sar} ✎
+                  </span>
+                )}
+              </td>
+              <td style={{ padding:14 }}><Toggle value={r.active} onChange={v=>setRule(r.id, { active:v })} /></td>
+              <td style={{ padding:14, fontSize:12, color:T.textMuted }}>{r.note}</td>
+              <td style={{ padding:14 }}>
+                <Btn variant="ghost" small onClick={()=>{ setEditRuleId(r.id); setEditValue(String(r.points_per_sar)); }} icon="✎">تعديل</Btn>
+              </td>
+            </tr>
+          ))}
+        </Table>
+      </Card>
+
+      {/* Redemption */}
+      <Card style={{ marginBottom:18 }}>
+        <div style={{ fontSize:14, fontWeight:800, color:T.text, marginBottom:14 }}>قيمة الاستبدال — كم ريال تساوي النقطة الواحدة؟</div>
+        <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fit, minmax(220px, 1fr))", gap:14 }}>
+          <FormRow label="قيمة النقطة (ريال)">
+            <Input type="number" step="0.001" value={cfg.redemption_rate_sar_per_point} onChange={v=>setCfg(c=>({...c, redemption_rate_sar_per_point: parseFloat(v) || 0}))} />
+            <div style={{ fontSize:11, color:T.gold, marginTop:6 }}>مثال: 200 نبضة × {cfg.redemption_rate_sar_per_point} = <b>{(200 * cfg.redemption_rate_sar_per_point).toFixed(2)} ر</b></div>
+          </FormRow>
+          <FormRow label="الحد الأدنى للاستبدال (نقطة)">
+            <Input type="number" value={cfg.min_points_to_redeem} onChange={v=>setCfg(c=>({...c, min_points_to_redeem: parseInt(v) || 0}))} />
+            <div style={{ fontSize:11, color:T.textMuted, marginTop:6 }}>لا يمكن استبدال أقل من هذا</div>
+          </FormRow>
+          <FormRow label="أقصى نسبة استبدال/طلب (%)">
+            <Input type="number" value={cfg.max_redemption_percent_per_order} onChange={v=>setCfg(c=>({...c, max_redemption_percent_per_order: parseInt(v) || 0}))} />
+            <div style={{ fontSize:11, color:T.textMuted, marginTop:6 }}>أقصى خصم من النقاط = نسبة من قيمة الطلب</div>
+          </FormRow>
+          <FormRow label="انتهاء النقاط (شهور)">
+            <Input type="number" value={cfg.points_expiry_months} onChange={v=>setCfg(c=>({...c, points_expiry_months: parseInt(v) || 0}))} />
+            <div style={{ fontSize:11, color:T.textMuted, marginTop:6 }}>0 = لا تنتهي أبداً</div>
+          </FormRow>
+        </div>
+      </Card>
+
+      {/* Bonuses */}
+      <Card style={{ marginBottom:18 }}>
+        <div style={{ fontSize:14, fontWeight:800, color:T.text, marginBottom:14 }}>المكافآت الخاصة (Bonus Points)</div>
+        <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fit, minmax(200px, 1fr))", gap:14 }}>
+          <FormRow label="🎉 مكافأة أول طلب">
+            <Input type="number" value={cfg.first_order_bonus_points} onChange={v=>setCfg(c=>({...c, first_order_bonus_points: parseInt(v) || 0}))} />
+          </FormRow>
+          <FormRow label="🤝 دعوة صديق (Referral)">
+            <Input type="number" value={cfg.referral_bonus_points} onChange={v=>setCfg(c=>({...c, referral_bonus_points: parseInt(v) || 0}))} />
+          </FormRow>
+          <FormRow label="⭐ تقييم 5 نجوم">
+            <Input type="number" value={cfg.review_bonus_points} onChange={v=>setCfg(c=>({...c, review_bonus_points: parseInt(v) || 0}))} />
+          </FormRow>
+          <FormRow label="🎂 عيد ميلاد العميل">
+            <Input type="number" value={cfg.birthday_bonus_points} onChange={v=>setCfg(c=>({...c, birthday_bonus_points: parseInt(v) || 0}))} />
+          </FormRow>
+        </div>
+      </Card>
+
+      {/* Transactions log */}
+      <Card>
+        <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:14, flexWrap:"wrap", gap:10 }}>
+          <div>
+            <div style={{ fontSize:14, fontWeight:800, color:T.text }}>سجل حركات النقاط</div>
+            <div style={{ fontSize:11, color:T.textMuted, marginTop:3 }}>كل عملية كسب/استبدال/إنتهاء + إجراءات Admin اليدوية</div>
+          </div>
+          <div style={{ display:"flex", gap:6, flexWrap:"wrap" }}>
+            {[{k:"all",l:"الكل"},{k:"earn",l:"كسب"},{k:"redeem",l:"استبدال"},{k:"expire",l:"انتهاء"},{k:"manual",l:"Admin"}].map(x=>(
+              <Btn key={x.k} variant={filter===x.k?"accent":"ghost"} small onClick={()=>setFilter(x.k)}>{x.l}</Btn>
+            ))}
+            <Btn variant="purple" small onClick={()=>setManualOpen(true)} icon="➕">إضافة/خصم يدوي</Btn>
+          </div>
+        </div>
+        <Table headers={["المستخدم","النوع","النقاط","الرصيد بعد","السبب","الوقت"]}>
+          {filteredTx.map(t => {
+            const color = t.type==="earn" ? T.green : t.type==="redeem" ? T.gold : t.type==="expire" ? T.red : T.purple;
+            const sign = t.points > 0 ? "+" : "";
+            const label = { earn:"كسب", redeem:"استبدال", expire:"انتهاء", manual_credit:"يدوي" }[t.type] || t.type;
+            return (
+              <tr key={t.id}>
+                <td style={{ padding:14, fontSize:12, color:T.text, fontWeight:700 }}>{t.user_name}</td>
+                <td style={{ padding:14 }}><Badge color={color}>{label}</Badge></td>
+                <td style={{ padding:14, fontSize:13, fontWeight:900, color, fontFamily:"monospace" }}>{sign}{t.points}</td>
+                <td style={{ padding:14, fontSize:12, color:T.textMuted, fontFamily:"monospace" }}>{t.balance_after}</td>
+                <td style={{ padding:14, fontSize:11, color:T.textMuted }}>{t.reason}{t.admin ? <span style={{ color:T.purple, marginRight:6 }}> · بواسطة {t.admin}</span> : null}</td>
+                <td style={{ padding:14, fontSize:11, color:T.textMuted, fontFamily:"monospace" }}>{new Date(t.created_at).toLocaleString("ar-SA")}</td>
+              </tr>
+            );
+          })}
+        </Table>
+      </Card>
+
+      {/* Manual credit/debit modal */}
+      <Modal open={manualOpen} onClose={()=>setManualOpen(false)} title="➕ إضافة / خصم نقاط يدوياً" width={560}>
+        <div style={{ background:`${T.gold}11`, border:`1px solid ${T.gold}33`, borderRadius:10, padding:"10px 14px", marginBottom:14, fontSize:12, color:T.gold }}>
+          ⚠️ هذه عملية حساسة — ستُسجَّل في Audit Log باسمك وسبب التعديل.
+        </div>
+        <FormRow label="ID المستخدم (مثال: U001)">
+          <Input value={manualForm.user_id} onChange={v=>setManualForm(f=>({...f, user_id:v}))} placeholder="U001" full />
+        </FormRow>
+        <FormRow label="عدد النقاط (موجب=إضافة، سالب=خصم)">
+          <Input type="number" value={manualForm.points} onChange={v=>setManualForm(f=>({...f, points:v}))} placeholder="+200 أو -100" full />
+        </FormRow>
+        <FormRow label="السبب (إجباري)">
+          <Textarea value={manualForm.reason} onChange={v=>setManualForm(f=>({...f, reason:v}))} rows={3} placeholder="تعويض عن مشكلة في الخدمة..." full />
+        </FormRow>
+        <div style={{ display:"flex", gap:10, justifyContent:"flex-end", marginTop:18 }}>
+          <Btn variant="ghost" onClick={()=>setManualOpen(false)}>إلغاء</Btn>
+          <Btn variant="success" onClick={()=>{ if(!manualForm.user_id || !manualForm.points || !manualForm.reason) return; alert(`تم: ${manualForm.user_id} ${manualForm.points} نبضة`); setManualOpen(false); setManualForm({ user_id:"", points:"", reason:"" }); }} icon="✓">تنفيذ</Btn>
+        </div>
+      </Modal>
+    </div>
+  );
+};
+
+// ── 2. FREE DELIVERY RULES ────────────────────────────────────
+const DeliveryRulesPage = () => {
+  const [data, setData] = useState(MOCK.delivery_rules);
+  const [editOpen, setEditOpen] = useState(false);
+  const [editRule, setEditRule] = useState(null);
+
+  const toggleRule = (id) => setData(d => ({ ...d, rules: d.rules.map(r => r.id===id ? { ...r, active: !r.active } : r) }));
+  const saveRule = () => {
+    setData(d => ({ ...d, rules: d.rules.map(r => r.id===editRule.id ? editRule : r) }));
+    setEditOpen(false);
+    setEditRule(null);
+  };
+  const addRule = () => {
+    const newR = { id:`DR${Math.random().toString(36).slice(2,7).toUpperCase()}`, name:"قاعدة جديدة", target_type:"order_amount", active:false, min_order_sar:100, service_types:["all"], cities:["all"], note:"" };
+    setEditRule(newR);
+    setData(d => ({ ...d, rules: [...d.rules, newR] }));
+    setEditOpen(true);
+  };
+  const deleteRule = (id) => { if(window.confirm("حذف القاعدة؟")) setData(d => ({ ...d, rules: d.rules.filter(r => r.id!==id) })); };
+
+  const targetLabel = (t) => ({ first_order:"أول طلب", order_amount:"بناءً على المبلغ", city_service:"مدينة + خدمة", vip_users:"عملاء VIP", seasonal:"موسمي" }[t] || t);
+
+  return (
+    <div>
+      <SectionHeader icon="🚚" title="قواعد التوصيل المجاني" subtitle="تحكم بمتى وكيف يحصل العميل على توصيل مجاني" />
+
+      {/* Master toggle + base fees */}
+      <Card style={{ marginBottom:18, borderColor: data.free_delivery_enabled ? T.green+"66" : T.red+"66" }}>
+        <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", flexWrap:"wrap", gap:14, marginBottom:14 }}>
+          <div>
+            <div style={{ fontSize:14, fontWeight:900, color: data.free_delivery_enabled ? T.green : T.red }}>
+              {data.free_delivery_enabled ? "✅ التوصيل المجاني نشط" : "⛔ التوصيل المجاني موقوف"}
+            </div>
+            <div style={{ fontSize:12, color:T.textMuted, marginTop:4 }}>كل القواعد أدناه تُتجاهَل عند الإيقاف</div>
+          </div>
+          <Toggle value={data.free_delivery_enabled} onChange={v=>setData(d=>({...d, free_delivery_enabled:v}))} label={data.free_delivery_enabled?"إيقاف":"تفعيل"} />
+        </div>
+        <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fit, minmax(220px, 1fr))", gap:14 }}>
+          <FormRow label="رسوم التوصيل العادية (ر)">
+            <Input type="number" value={data.base_delivery_fee_sar} onChange={v=>setData(d=>({...d, base_delivery_fee_sar: parseFloat(v) || 0}))} />
+          </FormRow>
+          <FormRow label="رسوم التوصيل السريع/Rush (ر)">
+            <Input type="number" value={data.rush_delivery_fee_sar} onChange={v=>setData(d=>({...d, rush_delivery_fee_sar: parseFloat(v) || 0}))} />
+          </FormRow>
+          <FormRow label="الحد الأدنى لأي طلب (ر)">
+            <Input type="number" value={data.global_min_order_sar} onChange={v=>setData(d=>({...d, global_min_order_sar: parseFloat(v) || 0}))} />
+          </FormRow>
+        </div>
+      </Card>
+
+      {/* Rules table */}
+      <Card>
+        <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:14 }}>
+          <div style={{ fontSize:14, fontWeight:800, color:T.text }}>قواعد التوصيل المجاني ({data.rules.length})</div>
+          <Btn variant="accent" onClick={addRule} icon="➕">قاعدة جديدة</Btn>
+        </div>
+        <Table headers={["القاعدة","النوع","الحد الأدنى","الخدمات","المدن","النشاط","إجراءات"]}>
+          {data.rules.map(r => (
+            <tr key={r.id}>
+              <td style={{ padding:14, fontSize:12, color:T.text, fontWeight:700 }}>
+                {r.name}
+                {r.note && <div style={{ fontSize:11, color:T.textMuted, marginTop:2 }}>{r.note}</div>}
+              </td>
+              <td style={{ padding:14 }}><Badge color={T.purple}>{targetLabel(r.target_type)}</Badge></td>
+              <td style={{ padding:14, fontSize:12, color:T.gold, fontFamily:"monospace" }}>{r.min_order_sar} ر</td>
+              <td style={{ padding:14, fontSize:11, color:T.textMuted }}>{r.service_types.join("، ")}</td>
+              <td style={{ padding:14, fontSize:11, color:T.textMuted }}>{r.cities.join("، ")}</td>
+              <td style={{ padding:14 }}><Toggle value={r.active} onChange={()=>toggleRule(r.id)} /></td>
+              <td style={{ padding:14 }}>
+                <div style={{ display:"flex", gap:6 }}>
+                  <Btn variant="ghost" small onClick={()=>{ setEditRule({...r}); setEditOpen(true); }} icon="✎" />
+                  <Btn variant="danger" small onClick={()=>deleteRule(r.id)} icon="🗑️" />
+                </div>
+              </td>
+            </tr>
+          ))}
+        </Table>
+      </Card>
+
+      {/* Edit modal */}
+      <Modal open={editOpen && editRule} onClose={()=>{setEditOpen(false); setEditRule(null);}} title="✎ تعديل قاعدة التوصيل" width={620}>
+        {editRule && (
+          <>
+            <FormRow label="اسم القاعدة"><Input value={editRule.name} onChange={v=>setEditRule({...editRule, name:v})} full /></FormRow>
+            <FormRow label="نوع القاعدة">
+              <Sel value={editRule.target_type} onChange={v=>setEditRule({...editRule, target_type:v})} options={[
+                { value:"first_order",  label:"أول طلب" },
+                { value:"order_amount", label:"بناءً على المبلغ" },
+                { value:"city_service", label:"مدينة + خدمة معينة" },
+                { value:"vip_users",    label:"عملاء VIP" },
+                { value:"seasonal",     label:"موسمي (له تاريخ بداية ونهاية)" },
+              ]} full />
+            </FormRow>
+            <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:14 }}>
+              <FormRow label="الحد الأدنى للطلب (ر)"><Input type="number" value={editRule.min_order_sar} onChange={v=>setEditRule({...editRule, min_order_sar: parseFloat(v) || 0})} /></FormRow>
+              <FormRow label="الخدمات (مفصولة بفاصلة، أو all)"><Input value={editRule.service_types.join(",")} onChange={v=>setEditRule({...editRule, service_types: v.split(",").map(x=>x.trim())})} /></FormRow>
+            </div>
+            <FormRow label="المدن (مفصولة بفاصلة، أو all)"><Input value={editRule.cities.join(",")} onChange={v=>setEditRule({...editRule, cities: v.split(",").map(x=>x.trim())})} full /></FormRow>
+            {editRule.target_type==="seasonal" && (
+              <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:14 }}>
+                <FormRow label="من تاريخ"><Input type="date" value={editRule.valid_from||""} onChange={v=>setEditRule({...editRule, valid_from:v})} /></FormRow>
+                <FormRow label="إلى تاريخ"><Input type="date" value={editRule.valid_to||""} onChange={v=>setEditRule({...editRule, valid_to:v})} /></FormRow>
+              </div>
+            )}
+            <FormRow label="ملاحظة"><Textarea value={editRule.note} onChange={v=>setEditRule({...editRule, note:v})} rows={2} full /></FormRow>
+            <div style={{ display:"flex", gap:10, justifyContent:"flex-end", marginTop:18 }}>
+              <Btn variant="ghost" onClick={()=>{setEditOpen(false); setEditRule(null);}}>إلغاء</Btn>
+              <Btn variant="success" onClick={saveRule} icon="✓">حفظ</Btn>
+            </div>
+          </>
+        )}
+      </Modal>
+    </div>
+  );
+};
+
+// ── 3. PROMOTIONS & DISCOUNTS ─────────────────────────────────
+const PromotionsPage = () => {
+  const [data, setData] = useState(MOCK.promotions);
+  const [editOpen, setEditOpen] = useState(false);
+  const [editP, setEditP] = useState(null);
+  const [filter, setFilter] = useState("all"); // all|active|inactive
+
+  const filtered = data.filter(p => filter==="all" || (filter==="active" ? p.active : !p.active));
+
+  const togglePromo = (id) => setData(d => d.map(p => p.id===id ? { ...p, active: !p.active } : p));
+  const savePromo = () => { setData(d => d.map(p => p.id===editP.id ? editP : p)); setEditOpen(false); setEditP(null); };
+  const addPromo = () => {
+    const newP = { id:`PR${Math.random().toString(36).slice(2,7).toUpperCase()}`, name:"عرض جديد", type:"percent", value:10, scope_type:"all", scope:["all"], min_order_sar:100, max_discount_sar:50, applies_to_users:"all", valid_from:new Date().toISOString().slice(0,10), valid_to:"", active:false, banner_id:null, uses:0, savings_total_sar:0, stackable_with_coupons:false, auto_apply:true };
+    setEditP(newP);
+    setData(d => [...d, newP]);
+    setEditOpen(true);
+  };
+  const deletePromo = (id) => { if(window.confirm("حذف العرض؟")) setData(d => d.filter(p => p.id!==id)); };
+
+  return (
+    <div>
+      <SectionHeader icon="🎁" title="العروض والخصومات العامة" subtitle="خصومات تلقائية على خدمات/فئات/مدن — تختلف عن الكوبونات (لا تحتاج كود من العميل)" />
+
+      {/* KPIs */}
+      <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fit, minmax(200px, 1fr))", gap:14, marginBottom:18 }}>
+        <StatCard icon="🎁" label="عروض إجمالاً"   value={data.length} color={T.purple} />
+        <StatCard icon="✅" label="نشطة الآن"      value={data.filter(p=>p.active).length} color={T.green} />
+        <StatCard icon="🛒" label="مرات الاستخدام" value={data.reduce((s,p)=>s+p.uses,0).toLocaleString("ar-SA")} color={T.accent} />
+        <StatCard icon="💰" label="إجمالي التوفير" value={`${data.reduce((s,p)=>s+p.savings_total_sar,0).toLocaleString("ar-SA")} ر`} color={T.gold} />
+      </div>
+
+      <Card>
+        <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:14, flexWrap:"wrap", gap:10 }}>
+          <div style={{ display:"flex", gap:6 }}>
+            {[{k:"all",l:"الكل"},{k:"active",l:"نشطة"},{k:"inactive",l:"موقوفة"}].map(x=>(
+              <Btn key={x.k} variant={filter===x.k?"accent":"ghost"} small onClick={()=>setFilter(x.k)}>{x.l}</Btn>
+            ))}
+          </div>
+          <Btn variant="accent" onClick={addPromo} icon="➕">عرض جديد</Btn>
+        </div>
+        <Table headers={["العرض","النوع","القيمة","النطاق","الفئة","الفترة","الاستخدامات","النشاط","إجراءات"]}>
+          {filtered.map(p => {
+            const isExpired = p.valid_to && new Date(p.valid_to) < new Date();
+            return (
+              <tr key={p.id} style={{ opacity: isExpired ? 0.6 : 1 }}>
+                <td style={{ padding:14, fontSize:12, color:T.text, fontWeight:700 }}>
+                  {p.name}
+                  {p.auto_apply && <div style={{ fontSize:10, color:T.green, marginTop:3 }}>⚡ تطبيق تلقائي</div>}
+                  {p.stackable_with_coupons && <div style={{ fontSize:10, color:T.purple, marginTop:2 }}>🔗 يجمع مع كوبون</div>}
+                </td>
+                <td style={{ padding:14 }}><Badge color={p.type==="percent"?T.accent:T.gold}>{p.type==="percent"?"%":"ر ثابت"}</Badge></td>
+                <td style={{ padding:14, fontSize:14, fontWeight:900, color:T.green, fontFamily:"monospace" }}>{p.type==="percent"?`${p.value}%`:`${p.value} ر`}</td>
+                <td style={{ padding:14, fontSize:11, color:T.textMuted }}>{p.scope_type === "all" ? "كل الخدمات" : p.scope.join("، ")}</td>
+                <td style={{ padding:14, fontSize:11, color:T.textMuted }}>{p.applies_to_users === "all" ? "الكل" : p.applies_to_users === "first_order" ? "أول طلب" : p.applies_to_users === "female" ? "إناث" : p.applies_to_users}</td>
+                <td style={{ padding:14, fontSize:11, color:T.textMuted, fontFamily:"monospace" }}>
+                  {p.valid_from} <br /> → {p.valid_to||"دائم"}
+                  {isExpired && <div style={{ color:T.red, fontWeight:700, marginTop:2 }}>منتهي</div>}
+                </td>
+                <td style={{ padding:14, fontSize:12 }}>
+                  <div style={{ color:T.accent, fontWeight:700 }}>{p.uses.toLocaleString("ar-SA")}</div>
+                  <div style={{ color:T.textMuted, fontSize:10, marginTop:2 }}>{p.savings_total_sar.toLocaleString("ar-SA")} ر</div>
+                </td>
+                <td style={{ padding:14 }}><Toggle value={p.active} onChange={()=>togglePromo(p.id)} /></td>
+                <td style={{ padding:14 }}>
+                  <div style={{ display:"flex", gap:6 }}>
+                    <Btn variant="ghost" small onClick={()=>{ setEditP({...p}); setEditOpen(true); }} icon="✎" />
+                    <Btn variant="danger" small onClick={()=>deletePromo(p.id)} icon="🗑️" />
+                  </div>
+                </td>
+              </tr>
+            );
+          })}
+        </Table>
+      </Card>
+
+      {/* Edit modal */}
+      <Modal open={editOpen && editP} onClose={()=>{setEditOpen(false); setEditP(null);}} title="✎ تعديل عرض" width={680}>
+        {editP && (
+          <>
+            <FormRow label="اسم العرض"><Input value={editP.name} onChange={v=>setEditP({...editP, name:v})} full /></FormRow>
+            <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr 1fr", gap:14 }}>
+              <FormRow label="نوع الخصم">
+                <Sel value={editP.type} onChange={v=>setEditP({...editP, type:v})} options={[
+                  { value:"percent", label:"نسبة %" },
+                  { value:"fixed",   label:"مبلغ ثابت (ر)" },
+                ]} />
+              </FormRow>
+              <FormRow label="القيمة"><Input type="number" value={editP.value} onChange={v=>setEditP({...editP, value: parseFloat(v) || 0})} /></FormRow>
+              <FormRow label="حد أقصى للخصم (ر)"><Input type="number" value={editP.max_discount_sar} onChange={v=>setEditP({...editP, max_discount_sar: parseFloat(v) || 0})} /></FormRow>
+            </div>
+            <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:14 }}>
+              <FormRow label="حد أدنى للطلب (ر)"><Input type="number" value={editP.min_order_sar} onChange={v=>setEditP({...editP, min_order_sar: parseFloat(v) || 0})} /></FormRow>
+              <FormRow label="ينطبق على">
+                <Sel value={editP.applies_to_users} onChange={v=>setEditP({...editP, applies_to_users:v})} options={[
+                  { value:"all",         label:"كل العملاء" },
+                  { value:"first_order", label:"أول طلب فقط" },
+                  { value:"vip",         label:"VIP" },
+                  { value:"female",      label:"إناث" },
+                  { value:"male",        label:"ذكور" },
+                ]} />
+              </FormRow>
+            </div>
+            <FormRow label="نطاق العرض">
+              <Sel value={editP.scope_type} onChange={v=>setEditP({...editP, scope_type:v})} options={[
+                { value:"all",      label:"كل الخدمات" },
+                { value:"service",  label:"خدمات محددة" },
+                { value:"category", label:"فئات محددة" },
+                { value:"city",     label:"مدن محددة" },
+              ]} full />
+            </FormRow>
+            {editP.scope_type !== "all" && (
+              <FormRow label={editP.scope_type==="service"?"الخدمات (Doctor,Pharmacy,Lab,Nursing,Imaging)":editP.scope_type==="category"?"الفئات":"المدن"}>
+                <Input value={editP.scope.join(",")} onChange={v=>setEditP({...editP, scope: v.split(",").map(x=>x.trim())})} full />
+              </FormRow>
+            )}
+            <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:14 }}>
+              <FormRow label="من تاريخ"><Input type="date" value={editP.valid_from} onChange={v=>setEditP({...editP, valid_from:v})} /></FormRow>
+              <FormRow label="إلى تاريخ"><Input type="date" value={editP.valid_to} onChange={v=>setEditP({...editP, valid_to:v})} /></FormRow>
+            </div>
+            <div style={{ display:"flex", gap:18, marginTop:10 }}>
+              <Toggle value={editP.auto_apply} onChange={v=>setEditP({...editP, auto_apply:v})} label="تطبيق تلقائي" />
+              <Toggle value={editP.stackable_with_coupons} onChange={v=>setEditP({...editP, stackable_with_coupons:v})} label="يقبل الجمع مع كوبون" />
+            </div>
+            <div style={{ display:"flex", gap:10, justifyContent:"flex-end", marginTop:18 }}>
+              <Btn variant="ghost" onClick={()=>{setEditOpen(false); setEditP(null);}}>إلغاء</Btn>
+              <Btn variant="success" onClick={savePromo} icon="✓">حفظ</Btn>
+            </div>
+          </>
+        )}
+      </Modal>
+    </div>
+  );
+};
 // ── PLACEHOLDER ──────────────────────────────────────────────
 const PlaceholderPage = ({ title, icon, desc }) => (
   <div>
@@ -4624,6 +5106,9 @@ const renderPage = (page, setPage) => {
     commissions:         <CommissionsPage />,
     refunds:             <RefundsPage />,
     coupons:             <CouponsPage />,
+    "loyalty-points":    <LoyaltyPointsPage />,
+    "delivery-rules":    <DeliveryRulesPage />,
+    promotions:          <PromotionsPage />,
     "notifications-mgr": <NotificationsManager />,
     "auto-notifications": <AutoNotifications />,
     cms:                 <CMSPage />,

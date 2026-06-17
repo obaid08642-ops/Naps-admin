@@ -154,6 +154,54 @@ export const couponsApi = {
 };
 
 // ============================================================
+// ✨ LOYALTY POINTS (نظام النبضات)
+// ============================================================
+export const loyaltyApi = {
+  config: () => client.get("/loyalty/config"),
+  updateConfig: (payload) => client.put("/loyalty/config", payload),
+  updateEarnRule: (rule_id, payload) => client.put(`/loyalty/earn-rules/${rule_id}`, payload),
+  toggleEarnRule: (rule_id) => client.post(`/loyalty/earn-rules/${rule_id}/toggle`),
+  transactions: (params) => client.get("/loyalty/transactions", { params }),
+  userBalance: (user_id) => client.get(`/loyalty/users/${user_id}/balance`),
+  manualAdjust: (payload) => client.post("/loyalty/manual-adjust", payload),
+  // payload: { user_id, points (+/-), reason }
+  redeem: (payload) => client.post("/loyalty/redeem", payload),
+  // payload: { user_id, points, order_id }
+};
+
+// ============================================================
+// 🚚 DELIVERY RULES (التوصيل المجاني)
+// ============================================================
+export const deliveryApi = {
+  rules: () => client.get("/delivery/rules"),
+  toggleSystem: (enabled) => client.post("/delivery/toggle", { enabled }),
+  updateBaseFees: (payload) => client.put("/delivery/base-fees", payload),
+  // payload: { base_delivery_fee_sar, rush_delivery_fee_sar, global_min_order_sar }
+  createRule: (payload) => client.post("/delivery/rules", payload),
+  updateRule: (rule_id, payload) => client.put(`/delivery/rules/${rule_id}`, payload),
+  toggleRule: (rule_id) => client.post(`/delivery/rules/${rule_id}/toggle`),
+  deleteRule: (rule_id) => client.delete(`/delivery/rules/${rule_id}`),
+  // Used by patient/provider apps:
+  checkFreeDelivery: (params) => client.get("/delivery/check", { params }),
+  // params: { user_id, order_amount, service_type, city }
+};
+
+// ============================================================
+// 🎁 PROMOTIONS (العروض والخصومات العامة)
+// ============================================================
+export const promotionsApi = {
+  list: (params) => client.get("/promotions", { params }),
+  get: (id) => client.get(`/promotions/${id}`),
+  create: (payload) => client.post("/promotions", payload),
+  update: (id, payload) => client.put(`/promotions/${id}`, payload),
+  toggle: (id) => client.post(`/promotions/${id}/toggle`),
+  delete: (id) => client.delete(`/promotions/${id}`),
+  // Used by patient app at checkout:
+  applicable: (params) => client.get("/promotions/applicable", { params }),
+  // params: { user_id, order_amount, services, city, gender }
+};
+
+// ============================================================
 // 📱 CONTENT / NOTIFICATIONS
 // ============================================================
 export const notificationsApi = {
